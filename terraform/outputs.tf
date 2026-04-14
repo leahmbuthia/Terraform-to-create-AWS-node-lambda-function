@@ -1,6 +1,4 @@
-output "website_url" {
-  value = aws_s3_bucket_website_configuration.frontend_site.website_endpoint
-}
+
 output "cloudfront_url" {
-  value = aws_cloudfront_distribution.frontend_cdn.domain_name
+  value = aws_cloudfront_distribution.cdn.domain_name
 }

@@ -2,18 +2,6 @@ resource "aws_s3_bucket" "frontend" {
   bucket = var.bucket_name
 }
 
-resource "aws_s3_bucket_website_configuration" "frontend_site" {
-  bucket = aws_s3_bucket.frontend.id
-
-  index_document {
-    suffix = "index.html"
-  }
-
-  error_document {
-    key = "index.html"
-  }
-}
-
 resource "aws_s3_bucket_public_access_block" "frontend_access" {
   bucket = aws_s3_bucket.frontend.id
 
@@ -31,14 +19,37 @@ resource "aws_s3_bucket_ownership_controls" "frontend" {
   }
 }
 
-resource "aws_s3_bucket_acl" "frontend_acl" {
-  depends_on = [aws_s3_bucket_ownership_controls.frontend]
+# resource "aws_s3_bucket_acl" "frontend_acl" {
+#   depends_on = [aws_s3_bucket_ownership_controls.frontend]
 
-  bucket = aws_s3_bucket.frontend.id
-  acl    = "public-read"
-}
+#   bucket = aws_s3_bucket.frontend.id
+#   acl    = "public-read"
+# }
 
 resource "aws_s3_bucket_policy" "frontend_policy" {
   bucket = aws_s3_bucket.frontend.id
-  policy = file("policy.json")
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "cloudfront.amazonaws.com"
+      }
+      Action   = "s3:GetObject"
+      Resource = "${aws_s3_bucket.frontend.arn}/*"
+      Condition = {
+        StringEquals = {
+          "AWS:SourceArn" = aws_cloudfront_distribution.cdn.arn
+        }
+      }
+    }]
+  })
+}
+resource "aws_cloudfront_origin_access_control" "oac" {
+  name                              = "frontend-oac"
+  description                       = "OAC for S3 frontend"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
 }
